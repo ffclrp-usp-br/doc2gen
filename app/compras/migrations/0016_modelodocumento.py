@@ -15,19 +15,19 @@ def migrar_templates_existentes(apps, schema_editor):
     modelos = [
         {
             'modalidade': 'Pregão',
-            'categoria': 'PRINCIPAL',
+            'categoria': 'CONFERENCIA',
             'tipo': None,
             'arquivo_nome': 'CONFERENCIA_PREGAO.docx',
         },
         {
             'modalidade': 'Dispensa',
-            'categoria': 'PRINCIPAL',
+            'categoria': 'CONFERENCIA',
             'tipo': None,
             'arquivo_nome': 'CONFERENCIA_CD_COM_DISPUTA.docx',
         },
         {
             'modalidade': 'Dispensa',
-            'categoria': 'PRINCIPAL',
+            'categoria': 'CONFERENCIA',
             'tipo': None,
             'arquivo_nome': 'CONFERENCIA_CD_SEM_DISPUTA.docx',
         },

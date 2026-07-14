@@ -702,12 +702,974 @@ Os arquivos encontrados deverão ser incluídos automaticamente no Kit de Verifi
 
 ---
 
-## Melhoria Recomendada
+# Implementação da funcionalidade preliminar de Análise Documental
 
-Quando uma empresa possuir múltiplos representantes legais, o contrato deve armazenar explicitamente qual representante foi escolhido para aquela contratação.
+## Objetivo
 
-Dessa forma:
+Implementar uma nova funcionalidade do Doc2Gen destinada à comparação preliminar entre documentos oficiais e suas respectivas minutas preenchidas.
 
-* Alterações futuras no cadastro da empresa não afetam contratos já emitidos.
-* O histórico do contrato permanece íntegro.
-* É possível reconstruir exatamente o documento gerado em qualquer momento.
+Esta funcionalidade tem como objetivo **auxiliar a conferência humana**, identificando automaticamente diferenças estruturais e textuais mais evidentes. A decisão final continuará sendo realizada pelo operador.
+
+Nesta primeira etapa, o sistema será implementado **apenas como uma biblioteca Python**, acompanhada de um script de linha de comando para testes.
+
+No futuro, exatamente a mesma implementação será utilizada pela aplicação Django do Doc2Gen.
+
+A arquitetura deve privilegiar reutilização e facilidade de evolução.
+
+---
+
+# Contexto
+
+O Doc2Gen trabalha atualmente com diferentes tipos de documentos administrativos.
+
+Inicialmente esta funcionalidade deverá atender:
+
+- Termo de Referência
+- Edital de Pregão
+- Aviso de Contratação Direta (Dispensa)
+
+Embora sejam documentos distintos, todos possuem uma estrutura organizada em seções ou capítulos.
+
+Neste momento ainda não existe conhecimento suficiente para afirmar que cada tipo de documento necessitará de um comparador próprio.
+
+Portanto, **não criar comparadores especializados nesta primeira versão.**
+
+A comparação deverá ser completamente genérica.
+
+Especializações poderão ser adicionadas futuramente caso se mostrem realmente necessárias.
+
+---
+
+# Princípios arquiteturais
+
+A arquitetura deve separar claramente:
+
+- leitura dos arquivos;
+- normalização do texto;
+- identificação da estrutura do documento;
+- comparação;
+- geração de relatório.
+
+Cada módulo deverá possuir apenas uma responsabilidade.
+
+---
+
+# Conceito fundamental
+
+Nesta implementação **não utilizar o conceito de "Cláusula" como entidade principal**.
+
+Embora contratos utilizem cláusulas, outros documentos administrativos possuem capítulos, itens, seções ou tópicos.
+
+Para tornar o comparador reutilizável, utilizar o conceito genérico de **Seção**.
+
+Uma seção representa qualquer divisão lógica do documento.
+
+Exemplo:
+
+- CLÁUSULA PRIMEIRA
+- ITEM 3
+- CAPÍTULO II
+- OBJETO
+- JUSTIFICATIVA
+- REQUISITOS DA CONTRATAÇÃO
+
+Todos deverão ser tratados da mesma forma.
+
+---
+
+# Estrutura sugerida
+
+```
+doc2gen/
+
+    analise_documental/
+
+        __init__.py
+
+        modelos.py
+
+        comparacao.py
+
+        normalizacao.py
+
+        relatorio.py
+
+        leitores/
+
+            __init__.py
+
+            docx.py
+
+            pdf.py
+
+        parser/
+
+            __init__.py
+
+            secoes.py
+
+scripts/
+
+    comparar_documento.py
+```
+
+O diretório `scripts` deverá conter apenas pequenos programas de execução.
+
+Toda a lógica deverá permanecer dentro da biblioteca.
+
+---
+
+# Modelo de dados
+
+Criar uma dataclass representando uma seção.
+
+Exemplo:
+
+```python
+@dataclass
+class Secao:
+
+    identificador: str
+
+    titulo: str
+
+    texto: str
+```
+
+Também criar uma estrutura representando um documento.
+
+```python
+@dataclass
+class Documento:
+
+    nome: str
+
+    secoes: list[Secao]
+```
+
+Também criar uma estrutura representando o resultado da comparação.
+
+Exemplo:
+
+```python
+ResultadoComparacao
+```
+
+Esta estrutura deverá conter informações suficientes para geração de qualquer tipo de relatório.
+
+---
+
+# Responsabilidade dos módulos
+
+## leitores/docx.py
+
+Responsável exclusivamente por ler arquivos DOCX.
+
+Recebe:
+
+```
+caminho do arquivo
+```
+
+Retorna:
+
+```
+texto bruto
+```
+
+Não realizar nenhuma outra atividade.
+
+---
+
+## leitores/pdf.py
+
+Responsável exclusivamente por ler arquivos PDF.
+
+Recebe:
+
+```
+caminho do arquivo
+```
+
+Retorna:
+
+```
+texto bruto
+```
+
+Não realizar:
+
+- parser;
+- comparação;
+- normalização.
+
+Biblioteca sugerida:
+
+```
+pdfplumber
+```
+
+---
+
+# normalizacao.py
+
+Recebe texto bruto.
+
+Retorna texto normalizado.
+
+Nesta primeira versão implementar apenas:
+
+- remoção de espaços duplicados;
+- normalização das quebras de linha;
+- remoção de linhas vazias consecutivas;
+- remoção de espaços nas extremidades.
+
+Não alterar palavras.
+
+Não remover conteúdo.
+
+---
+
+# parser/secoes.py
+
+Responsável por transformar texto em um objeto Documento.
+
+Recebe:
+
+```
+texto
+```
+
+Retorna:
+
+```
+Documento
+```
+
+Nesta primeira implementação utilizar expressões regulares simples para identificar seções.
+
+O parser deverá ser facilmente extensível.
+
+Não implementar regras específicas para Termo de Referência, Edital ou Aviso.
+
+Caso não seja possível identificar seções, retornar o documento inteiro como uma única seção.
+
+---
+
+# comparacao.py
+
+Responsável exclusivamente pela comparação.
+
+Recebe:
+
+```
+Documento modelo
+
+Documento minuta
+```
+
+Retorna:
+
+```
+ResultadoComparacao
+```
+
+A comparação deverá ocorrer entre seções equivalentes.
+
+Nesta primeira versão implementar apenas:
+
+- seções iguais;
+- seções alteradas;
+- seções ausentes;
+- seções novas;
+- percentual de similaridade.
+
+Utilizar:
+
+```
+RapidFuzz
+```
+
+O comparador não deverá conhecer:
+
+- PDF;
+- DOCX;
+- Django;
+- regras jurídicas;
+- contratos;
+- pregão;
+- dispensa.
+
+Ele apenas compara dois documentos estruturados.
+
+---
+
+# relatorio.py
+
+Recebe um ResultadoComparacao.
+
+Produz um relatório textual.
+
+Exemplo:
+
+```
+Documento modelo
+
+24 seções
+
+Documento analisado
+
+23 seções
+
+-----------------------------------
+
+OK
+
+Objeto
+
+-----------------------------------
+
+ALTERADA
+
+Prazo
+
+Similaridade: 91%
+
+-----------------------------------
+
+AUSENTE
+
+Garantia Contratual
+
+-----------------------------------
+
+NOVA
+
+Anexo Complementar
+```
+
+Nenhuma lógica de comparação deverá existir neste módulo.
+
+No futuro poderão existir exportadores para:
+
+- HTML;
+- Markdown;
+- JSON;
+- PDF.
+
+---
+
+# Script
+
+Criar:
+
+```
+scripts/comparar_documento.py
+```
+
+Uso esperado:
+
+```
+python scripts/comparar_documento.py modelo.docx minuta.pdf
+```
+
+Fluxo esperado:
+
+1. Ler modelo.
+2. Ler minuta.
+3. Normalizar.
+4. Extrair estrutura.
+5. Comparar.
+6. Gerar relatório.
+
+O script apenas coordena essas chamadas.
+
+Nenhuma lógica deverá permanecer nele.
+
+---
+
+# Tratamento de erros
+
+Erros previsíveis deverão gerar mensagens amigáveis.
+
+Exemplos:
+
+- arquivo inexistente;
+- PDF sem texto;
+- DOCX inválido.
+
+Evitar traceback para situações esperadas.
+
+---
+
+# Dependências
+
+Utilizar preferencialmente apenas:
+
+- python-docx
+- pdfplumber
+- rapidfuzz
+
+Evitar dependências desnecessárias.
+
+---
+
+# Fora do escopo
+
+Não implementar nesta versão:
+
+- OCR;
+- IA;
+- LLM;
+- comparação semântica;
+- regras jurídicas;
+- banco de dados;
+- interface Django;
+- API REST;
+- exportação HTML;
+- exportação PDF.
+
+---
+
+# Evolução prevista
+
+Esta implementação deverá servir como núcleo para futuras funcionalidades do Doc2Gen.
+
+Entre elas:
+
+- validação de Termos de Referência;
+- validação de Editais;
+- validação de Avisos de Contratação Direta;
+- aplicação de regras específicas para cada tipo documental;
+- comparação semântica utilizando IA;
+- validação automática de seções obrigatórias;
+- geração de relatórios em HTML e PDF;
+- integração com a interface Django.
+
+Essas funcionalidades deverão ser implementadas como novas camadas sobre o comparador existente, sem necessidade de alterar significativamente sua arquitetura.
+
+---
+
+# Diretrizes importantes
+
+## Não criar comparadores especializados
+
+Nesta etapa não criar classes como:
+
+- ComparadorTR
+- ComparadorEdital
+- ComparadorAviso
+
+Ainda não existe conhecimento suficiente para justificar essa especialização.
+
+A comparação deverá permanecer totalmente genérica.
+
+Caso futuramente sejam identificadas diferenças significativas entre os tipos documentais, novas especializações poderão ser criadas preservando a implementação existente.
+
+---
+
+## Separar comparação de validação
+
+O comparador deverá apenas identificar diferenças entre documentos.
+
+Ele não deverá decidir se uma diferença representa erro.
+
+Essa interpretação será responsabilidade de futuras camadas de validação.
+
+---
+
+# Critério de sucesso
+
+Ao executar:
+
+```
+python scripts/comparar_documento.py modelo.docx minuta.pdf
+```
+
+o sistema deverá produzir um relatório contendo:
+
+- quantidade de seções do modelo;
+- quantidade de seções da minuta;
+- seções iguais;
+- seções alteradas;
+- percentual de similaridade;
+- seções ausentes;
+- seções novas.
+
+O principal objetivo desta implementação é estabelecer uma base sólida, genérica e reutilizável para as futuras funcionalidades de validação documental do Doc2Gen.
+
+---
+
+# Extração de Modelo Oficial para Especificação Estruturada (JSON)
+
+## Objetivo
+
+Implementar uma ferramenta capaz de transformar um modelo oficial em PDF em uma representação estruturada em JSON.
+
+Esta representação será utilizada futuramente pelo Doc2Gen para validar minutas de documentos administrativos.
+
+O objetivo desta implementação NÃO é comparar documentos.
+
+Também NÃO é interpretar juridicamente o documento.
+
+O objetivo é apenas representar, de forma estruturada, tudo aquilo que um ser humano consegue identificar visualmente no modelo.
+
+O JSON produzido será posteriormente utilizado pelo comparador documental.
+
+---
+
+# Objetivo funcional
+
+Receber:
+
+```
+Modelo.pdf
+```
+
+Produzir:
+
+```
+Modelo.json
+```
+
+---
+
+# Arquitetura
+
+A implementação deverá ser organizada como uma biblioteca reutilizável.
+
+Criar um pequeno script apenas para execução.
+
+```
+doc2gen/
+
+    analise_documental/
+
+        extracao/
+
+            leitor_pdf.py
+
+            normalizacao.py
+
+            parser_documento.py
+
+            exportador_json.py
+
+            modelos.py
+
+scripts/
+
+    extrair_modelo.py
+```
+
+---
+
+# Fluxo
+
+```
+PDF
+
+↓
+
+Extração do texto
+
+↓
+
+Normalização
+
+↓
+
+Identificação da estrutura
+
+↓
+
+Representação interna
+
+↓
+
+JSON
+```
+
+---
+
+# Responsabilidades
+
+## leitor_pdf.py
+
+Responsável apenas por extrair texto.
+
+Utilizar preferencialmente:
+
+- pdfplumber
+
+ou
+
+- PyMuPDF
+
+Nenhuma interpretação deverá ocorrer aqui.
+
+---
+
+## normalizacao.py
+
+Responsável por:
+
+- normalizar espaços;
+- normalizar quebras de linha;
+- remover linhas vazias repetidas;
+- preservar o conteúdo.
+
+Não alterar palavras.
+
+Não remover informações.
+
+---
+
+## parser_documento.py
+
+Este módulo representa o núcleo da implementação.
+
+Sua responsabilidade é interpretar o documento.
+
+Ele deverá identificar:
+
+- seções;
+- títulos;
+- blocos de texto;
+- observações;
+- placeholders;
+- alternativas;
+- condicionais.
+
+O parser deverá ser heurístico.
+
+Não utilizar IA.
+
+---
+
+# Modelo interno
+
+Criar dataclasses.
+
+## Documento
+
+```python
+Documento
+```
+
+Campos sugeridos:
+
+- nome
+- paginas
+- secoes
+
+---
+
+## Secao
+
+Campos sugeridos:
+
+- identificador
+- titulo
+- texto
+- tipo
+- observacoes
+- placeholders
+- alternativas
+- filhos
+
+---
+
+# Tipos de seção
+
+Inicialmente identificar apenas quatro tipos.
+
+## Obrigatória
+
+Texto obrigatório.
+
+Exemplo:
+
+```
+Objeto
+```
+
+---
+
+## Condicional
+
+Blocos precedidos por expressões como:
+
+```
+[INCLUIR...]
+
+[CASO...]
+
+[SE...]
+
+```
+
+O parser deverá armazenar:
+
+- texto da condição;
+- conteúdo associado.
+
+---
+
+## Alternativas
+
+Identificar grupos contendo:
+
+```
+OU
+```
+
+Representar como:
+
+```
+tipo = alternativa
+```
+
+Cada alternativa deverá possuir seu próprio texto.
+
+---
+
+## Placeholder
+
+Identificar padrões semelhantes a:
+
+```
+[...]
+
+[Local]
+
+[dia]
+
+[mês]
+
+[ano]
+
+[R$]
+```
+
+Armazenar todos.
+
+---
+
+# Texto
+
+Cada seção deverá armazenar:
+
+- texto original;
+- texto normalizado.
+
+---
+
+# JSON
+
+O JSON deverá ser legível.
+
+Exemplo simplificado:
+
+```json
+{
+    "nome": "TR Serviços",
+
+    "secoes": [
+
+        {
+
+            "identificador": "8.33",
+
+            "titulo": "Participação de Cooperativas",
+
+            "tipo": "condicional",
+
+            "condicao": "INCLUIR CASO SEJA PERMITIDA A PARTICIPAÇÃO DE COOPERATIVA",
+
+            "texto": "...",
+
+            "placeholders": [],
+
+            "alternativas": []
+
+        },
+
+        {
+
+            "identificador": "9.1",
+
+            "tipo": "alternativa",
+
+            "alternativas": [
+
+                {
+                    "titulo": "Menor preço",
+                    "texto": "..."
+                },
+
+                {
+                    "titulo": "Maior desconto",
+                    "texto": "..."
+                },
+
+                {
+                    "titulo": "Orçamento sigiloso",
+                    "texto": "..."
+                }
+
+            ]
+
+        }
+
+    ]
+}
+```
+
+O formato poderá evoluir futuramente.
+
+---
+
+# Regras
+
+O parser deverá preservar o texto.
+
+Não deverá resumir.
+
+Não deverá modificar redação.
+
+Não deverá interpretar juridicamente.
+
+O objetivo é apenas estruturar.
+
+---
+
+# Identificação de condicionais
+
+Expressões iniciadas por:
+
+```
+[INCLUIR
+
+[EXCLUIR
+
+[CASO
+
+[SE
+
+[OBS
+```
+
+deverão ser armazenadas como observações da seção.
+
+Sempre preservar o texto integral.
+
+---
+
+# Identificação de placeholders
+
+Detectar conteúdos entre colchetes.
+
+Exemplos:
+
+```
+[Local]
+
+[ano]
+
+[...]
+
+[R$]
+
+[número]
+```
+
+Todos deverão ser armazenados.
+
+---
+
+# Alternativas
+
+Sempre que existir um grupo separado por:
+
+```
+OU
+```
+
+armazenar como uma única seção contendo múltiplas alternativas.
+
+Não criar seções independentes.
+
+---
+
+# Exportador
+
+O exportador deverá produzir JSON utilizando apenas a biblioteca padrão do Python.
+
+Utilizar indentação para facilitar leitura.
+
+---
+
+# Script
+
+Criar:
+
+```
+scripts/extrair_modelo.py
+```
+
+Uso esperado:
+
+```
+python scripts/extrair_modelo.py modelo.pdf
+```
+
+Resultado:
+
+```
+modelo.json
+```
+
+---
+
+# Dependências
+
+Preferencialmente:
+
+- pdfplumber
+
+ou
+
+- PyMuPDF
+
+Nenhuma outra dependência deverá ser adicionada sem necessidade.
+
+---
+
+# Fora do escopo
+
+Não implementar:
+
+- IA;
+- OCR;
+- comparação;
+- validação jurídica;
+- Django;
+- banco de dados.
+
+---
+
+# Evoluções futuras
+
+O JSON produzido nesta implementação será utilizado posteriormente por outro módulo responsável por:
+
+- localizar seções correspondentes na minuta;
+- verificar preenchimento de placeholders;
+- identificar alternativa escolhida;
+- validar inclusão ou exclusão de blocos condicionais;
+- comparar textos;
+- produzir relatório de conformidade.
+
+Esta implementação deverá apenas construir uma representação estruturada do modelo oficial.
+
+---

@@ -3,3 +3,6 @@ mysqlclient
 pdfplumber
 docxtpl
 openpyxl
+python-docx
+rapidfuzz
+pyyaml
