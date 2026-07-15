@@ -1,6 +1,6 @@
 from datetime import date
 from django import forms
-from .models import Organizacao, PessoaFisica, Contrato, VinculoOrganizacao, Compra, Item, Empenho, ModeloDocumento
+from .models import Organizacao, PessoaFisica, Contrato, VinculoOrganizacao, Compra, Item, Empenho, ModeloDocumento, ArquivoConferencia
 
 
 class CompraForm(forms.ModelForm):
@@ -330,7 +330,6 @@ class ModeloDocumentoForm(forms.ModelForm):
             (ModeloDocumento.Categoria.PRINCIPAL, label_principal),
             (ModeloDocumento.Categoria.TR, 'Termo de Referência'),
             (ModeloDocumento.Categoria.CONTRATO, 'Contrato'),
-            (ModeloDocumento.Categoria.CONFERENCIA, 'Conferência'),
         ]
 
     def clean(self):
@@ -342,4 +341,20 @@ class ModeloDocumentoForm(forms.ModelForm):
                 {'tipo': 'O campo Tipo é obrigatório para TR e Contrato.'}
             )
         return cleaned
+
+
+class ArquivoConferenciaForm(forms.ModelForm):
+    class Meta:
+        model = ArquivoConferencia
+        fields = ['modalidade', 'tipo_arquivo', 'descricao', 'arquivo']
+        widgets = {
+            'modalidade': forms.Select(attrs={'class': 'form-select'}),
+            'tipo_arquivo': forms.Select(attrs={'class': 'form-select'}),
+            'descricao': forms.TextInput(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['arquivo'].widget.attrs.update({'class': 'form-control'})
+        self.fields['descricao'].required = False
 

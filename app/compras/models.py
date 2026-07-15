@@ -57,6 +57,7 @@ class Compra(models.Model):
     
     
     MODALIDADE_CHOICES = [
+        ('TODAS', 'TODAS'),
         ('Audiência Pública', 'Audiência Pública'),
         ('Concorrência', 'Concorrência'),
         ('Concurso', 'Concurso'),
@@ -637,7 +638,6 @@ class ModeloDocumento(models.Model):
         PRINCIPAL = 'PRINCIPAL', 'Documento Principal'
         TR = 'TR', 'Termo de Referência'
         CONTRATO = 'CONTRATO', 'Contrato'
-        CONFERENCIA= 'CONFERENCIA', 'Conferência'
 
     modalidade = models.CharField(
         'Modalidade',
@@ -684,8 +684,6 @@ class ModeloDocumento(models.Model):
             elif 'DISPENSA' in modalidade_upper:
                 return 'Aviso de Contratação Direta'
             return 'Documento Principal'
-        if self.categoria == self.Categoria.CONFERENCIA:
-            return 'Conferência'
         return self.get_categoria_display()
 
     def save(self, *args, **kwargs):
@@ -705,3 +703,64 @@ class ModeloDocumento(models.Model):
 
     def __str__(self):
         return f"{self.get_nome_documento_display()} - {self.get_modalidade_display()}"
+
+
+class ArquivoConferencia(models.Model):
+
+    class TipoArquivo(models.TextChoices):
+        DOCX = 'DOCX', 'Documento Word'
+        XLSX = 'XLSX', 'Planilha Excel'
+
+    modalidade = models.CharField(
+        'Modalidade',
+        max_length=100,
+        choices=Compra.MODALIDADE_CHOICES,
+    )
+
+    tipo_arquivo = models.CharField(
+        'Tipo de Arquivo',
+        max_length=10,
+        choices=TipoArquivo.choices,
+    )
+
+    descricao = models.CharField(
+        'Descrição',
+        max_length=255,
+        blank=True,
+    )
+
+    arquivo = models.FileField(
+        'Arquivo',
+        upload_to='arquivos_conferencia/',
+        max_length=255,
+    )
+
+    data_atualizacao = models.DateTimeField(
+        'Data da última atualização',
+        auto_now=True,
+    )
+
+    class Meta:
+        db_table = "arquivo_conferencia"
+        ordering = ['modalidade', 'tipo_arquivo', 'descricao']
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            try:
+                antigo = ArquivoConferencia.objects.get(pk=self.pk)
+                if antigo.arquivo and antigo.arquivo != self.arquivo:
+                    antigo.arquivo.delete(save=False)
+            except ArquivoConferencia.DoesNotExist:
+                pass
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self.arquivo:
+            self.arquivo.delete(save=False)
+        super().delete(*args, **kwargs)
+
+    def __str__(self):
+        modalidade_display = self.get_modalidade_display()
+        if self.descricao:
+            return f"{modalidade_display} - {self.descricao}"
+        return f"{modalidade_display} - {self.get_tipo_arquivo_display()}"

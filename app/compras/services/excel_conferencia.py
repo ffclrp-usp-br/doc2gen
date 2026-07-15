@@ -4,7 +4,8 @@ from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 from copy import copy
 from django.conf import settings
-from ..models import Compra
+from django.db import models
+from ..models import Compra, ArquivoConferencia
 from compras.utils.string_utils import StringUtils
 
 
@@ -35,12 +36,16 @@ class ExcelConferenciaService:
     def generate_excel(compra_id):
         # Prefetch demandas, itens, and pesquisas to avoid N+1 queries
         compra = Compra.objects.prefetch_related('demandas__itens__pesquisas').get(pk=compra_id)
-        
-        template_dir = os.path.join(settings.BASE_DIR, 'compras', 'templates_docs')
-        template_path = os.path.join(template_dir, "CONFERENCIA_LICITACAO_MODELO.xlsx")
-        
-        if not os.path.exists(template_path):
+
+        arq_xlsx = ArquivoConferencia.objects.filter(
+            models.Q(modalidade=compra.modalidade) | models.Q(modalidade='TODAS'),
+            tipo_arquivo=ArquivoConferencia.TipoArquivo.XLSX,
+        ).first()
+
+        if not arq_xlsx or not arq_xlsx.arquivo or not os.path.exists(arq_xlsx.arquivo.path):
             return None
+
+        template_path = arq_xlsx.arquivo.path
             
         # Load template
         wb = load_workbook(template_path)

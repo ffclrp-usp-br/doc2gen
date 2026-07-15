@@ -5,8 +5,8 @@ from django.urls import reverse_lazy, reverse
 from django.db.models import Prefetch
 from django.views.generic import CreateView, ListView, UpdateView, DeleteView, FormView
 
-from .models import Compra, Demanda, Item, Pesquisa, CentroGerencialGrupoOrcamentario, Organizacao, PessoaFisica, Contrato, VinculoOrganizacao, Empenho, ModeloDocumento
-from .forms import OrganizacaoForm, PessoaFisicaForm, ContratoForm, VinculoOrganizacaoForm, ItemForm, CompraForm, ModeloDocumentoForm
+from .models import Compra, Demanda, Item, Pesquisa, CentroGerencialGrupoOrcamentario, Organizacao, PessoaFisica, Contrato, VinculoOrganizacao, Empenho, ModeloDocumento, ArquivoConferencia
+from .forms import OrganizacaoForm, PessoaFisicaForm, ContratoForm, VinculoOrganizacaoForm, ItemForm, CompraForm, ModeloDocumentoForm, ArquivoConferenciaForm
 
 from services.parser_service import ParserService
 from django.http import FileResponse, HttpResponseRedirect
@@ -630,6 +630,34 @@ class ModeloDocumentoDeleteView(LoginRequiredMixin, DeleteView):
     model = ModeloDocumento
     success_url = reverse_lazy('modelodocumento_list')
     template_name = 'compras/modelodocumento_confirm_delete.html'
+
+
+# --- Views para ArquivoConferencia ---
+
+class ArquivoConferenciaListView(LoginRequiredMixin, ListView):
+    model = ArquivoConferencia
+    template_name = 'compras/arquivoconferencia_list.html'
+    context_object_name = 'arquivos'
+
+
+class ArquivoConferenciaCreateView(LoginRequiredMixin, CreateView):
+    model = ArquivoConferencia
+    form_class = ArquivoConferenciaForm
+    template_name = 'compras/arquivoconferencia_form.html'
+    success_url = reverse_lazy('arquivoconferencia_list')
+
+
+class ArquivoConferenciaUpdateView(LoginRequiredMixin, UpdateView):
+    model = ArquivoConferencia
+    form_class = ArquivoConferenciaForm
+    template_name = 'compras/arquivoconferencia_form.html'
+    success_url = reverse_lazy('arquivoconferencia_list')
+
+
+class ArquivoConferenciaDeleteView(LoginRequiredMixin, DeleteView):
+    model = ArquivoConferencia
+    success_url = reverse_lazy('arquivoconferencia_list')
+    template_name = 'compras/arquivoconferencia_confirm_delete.html'
 
 
 # --- Views para Organização ---
