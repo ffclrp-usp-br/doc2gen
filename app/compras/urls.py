@@ -64,4 +64,10 @@ urlpatterns = [
     path('modelos-oficiais/novo/', views.ModeloDocumentoCreateView.as_view(), name='modelodocumento_create'),
     path('modelos-oficiais/<int:pk>/editar/', views.ModeloDocumentoUpdateView.as_view(), name='modelodocumento_update'),
     path('modelos-oficiais/<int:pk>/deletar/', views.ModeloDocumentoDeleteView.as_view(), name='modelodocumento_delete'),
+
+    # Arquivos de Conferência
+    path('arquivos-conferencia/', views.ArquivoConferenciaListView.as_view(), name='arquivoconferencia_list'),
+    path('arquivos-conferencia/novo/', views.ArquivoConferenciaCreateView.as_view(), name='arquivoconferencia_create'),
+    path('arquivos-conferencia/<int:pk>/editar/', views.ArquivoConferenciaUpdateView.as_view(), name='arquivoconferencia_update'),
+    path('arquivos-conferencia/<int:pk>/deletar/', views.ArquivoConferenciaDeleteView.as_view(), name='arquivoconferencia_delete'),
 ]

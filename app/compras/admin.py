@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Compra, Demanda, Item, Pesquisa, Empenho, ModeloDocumento
+from .models import Compra, Demanda, Item, Pesquisa, Empenho, ModeloDocumento, ArquivoConferencia
 
 
 class ItemInline(admin.TabularInline):
@@ -54,3 +54,10 @@ class ModeloDocumentoAdmin(admin.ModelAdmin):
     list_display = ('modalidade', 'categoria', 'tipo', 'arquivo', 'data_atualizacao')
     list_filter = ('modalidade', 'categoria')
     search_fields = ('modalidade',)
+
+
+@admin.register(ArquivoConferencia)
+class ArquivoConferenciaAdmin(admin.ModelAdmin):
+    list_display = ('modalidade', 'tipo_arquivo', 'descricao', 'arquivo', 'data_atualizacao')
+    list_filter = ('modalidade', 'tipo_arquivo')
+    search_fields = ('modalidade', 'descricao')

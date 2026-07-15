@@ -5,7 +5,8 @@ import zipfile
 from copy import deepcopy
 from docx import Document
 from docx.oxml.ns import qn
-from ..models import Compra, ModeloDocumento
+from django.db import models
+from ..models import Compra, ModeloDocumento, ArquivoConferencia
 from .excel_conferencia import ExcelConferenciaService
 from compras.utils.string_utils import StringUtils
 
@@ -195,6 +196,10 @@ class KitConferenciaService:
                     continue
             modelos_filtrados.append(modelo)
 
+        arquivos_conferencia = ArquivoConferencia.objects.filter(
+            models.Q(modalidade=compra.modalidade) | models.Q(modalidade='TODAS')
+        )
+
         zip_io = io.BytesIO()
         with zipfile.ZipFile(zip_io, 'w', zipfile.ZIP_DEFLATED) as zip_file:
             for modelo in modelos_filtrados:
@@ -202,22 +207,31 @@ class KitConferenciaService:
                     continue
                 arquivo_path = modelo.arquivo.path
                 arquivo_nome = os.path.basename(arquivo_path)
-                if modelo.categoria == ModeloDocumento.Categoria.CONFERENCIA and arquivo_nome.lower().endswith('.docx'):
+                zip_file.write(arquivo_path, arquivo_nome)
+
+            for arq_conf in arquivos_conferencia:
+                if not arq_conf.arquivo or not os.path.exists(arq_conf.arquivo.path):
+                    continue
+                if arq_conf.tipo_arquivo == ArquivoConferencia.TipoArquivo.DOCX:
+                    arquivo_path = arq_conf.arquivo.path
+                    arquivo_nome = os.path.basename(arquivo_path)
                     try:
                         docx_io = KitConferenciaService.preencher_docx(arquivo_path, compra)
                         zip_file.writestr(arquivo_nome, docx_io.getvalue())
                     except Exception as e:
                         print(f"Erro ao preencher DOCX {arquivo_nome}: {e}")
                         zip_file.write(arquivo_path, arquivo_nome)
-                else:
-                    zip_file.write(arquivo_path, arquivo_nome)
 
-            try:
+            arq_xlsx = ArquivoConferencia.objects.filter(
+                models.Q(modalidade=compra.modalidade) | models.Q(modalidade='TODAS'),
+                tipo_arquivo=ArquivoConferencia.TipoArquivo.XLSX,
+            ).first()
+
+            if arq_xlsx and arq_xlsx.arquivo:
+                xlsx_nome = os.path.basename(arq_xlsx.arquivo.name)
                 xlsx_io = ExcelConferenciaService.generate_excel(compra.id)
                 if xlsx_io:
-                    zip_file.writestr("CONFERENCIA_LICITACAO_MODELO.xlsx", xlsx_io.getvalue())
-            except Exception as e:
-                print(f"Erro ao gerar planilha Excel: {e}")
+                    zip_file.writestr(xlsx_nome, xlsx_io.getvalue())
 
         zip_io.seek(0)
 
