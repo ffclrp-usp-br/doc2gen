@@ -3,12 +3,12 @@
 Script para verificação de minutas de documentos administrativos.
 
 Uso:
-    python scripts/comparar_documento.py minuta.pdf spec.yaml
+    python scripts/analise_documental.py minuta.pdf spec.yaml
 """
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from analise_documental.comparacao import comparar_com_especificacao
 from analise_documental.especificacao import carregar_especificacao
@@ -21,7 +21,7 @@ from analise_documental.relatorio import gerar_relatorio_especificacao
 
 def main():
     if len(sys.argv) != 3:
-        print("Uso: python scripts/comparar_documento.py <minuta.pdf> <spec.yaml>")
+        print("Uso: python scripts/analise_documental.py <minuta.pdf> <spec.yaml>")
         sys.exit(1)
 
     caminho_minuta = sys.argv[1]
