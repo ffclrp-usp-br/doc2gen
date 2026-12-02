@@ -24,6 +24,12 @@
                 {% endif %}
                 {% endif %}
 
+                <a href="{% url 'oauth_login' %}{% if next %}?next={{ next }}{% endif %}" class="btn btn-primary w-100 mb-3">
+                    <i class="bi bi-shield-lock"></i> Entrar com a Senha Única USP
+                </a>
+
+                <hr>
+
                 <form method="post">
                     {% csrf_token %}
                     <div class="mb-3">
@@ -34,8 +40,8 @@
                         <label for="id_password" class="form-label">Senha</label>
                         <input type="password" name="password" id="id_password" class="form-control" required>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-box-arrow-in-right"></i> Entrar
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> Entrar com senha local
                     </button>
                     {% if next %}
                     <input type="hidden" name="next" value="{{ next }}">

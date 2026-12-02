@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load compras_filters %}
+{% load usp_filters %}
 
 {% block title %}Arquivos de Conferência{% endblock %}
 
@@ -38,7 +38,7 @@
                             {{ arquivo.get_tipo_arquivo_display }}
                         </td>
                         <td>{{ arquivo.descricao|default:"-" }}</td>
-                        <td>{{ arquivo.arquivo.name|filename }}</td>
+                        <td>{{ arquivo.arquivo.name|usp_filename }}</td>
                         <td>{{ arquivo.data_atualizacao|date:"d/m/Y H:i" }}</td>
                         <td>
                             <a href="{% url 'arquivoconferencia_update' arquivo.id %}" class="btn btn-sm btn-outline-primary">

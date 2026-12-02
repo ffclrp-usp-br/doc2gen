@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load compras_filters %}
+{% load usp_filters %}
 
 {% block title %}{% if object %}Editar{% else %}Novo{% endif %} Arquivo de Conferência{% endblock %}
 
@@ -38,7 +38,7 @@
                             {{ form.arquivo }}
                             {% if form.arquivo.errors %}<div class="text-danger small">{{ form.arquivo.errors }}</div>{% endif %}
                             {% if object and object.arquivo %}
-                            <small class="text-muted">Arquivo atual: {{ object.arquivo.name|filename }}</small>
+                            <small class="text-muted">Arquivo atual: {{ object.arquivo.name|usp_filename }}</small>
                             {% endif %}
                         </div>
                     </div>

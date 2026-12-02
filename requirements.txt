@@ -1,4 +1,9 @@
 Django==6.0.5
+django-oauth-usp
+django-oauth-usp-authz
+django-usp-theme
+authlib
+requests
 mysqlclient
 pdfplumber
 docxtpl

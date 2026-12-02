@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load compras_filters %}
+{% load usp_filters %}
 
 {% block title %}Modelos Oficiais{% endblock %}
 
@@ -33,7 +33,7 @@
                         <td>{{ modelo.get_tipo_display|default:"-" }}</td>
                         <td>
                             <i class="bi bi-file-earmark-word"></i>
-                            {{ modelo.arquivo.name|filename }}
+                            {{ modelo.arquivo.name|usp_filename }}
                         </td>
                         <td>{{ modelo.data_atualizacao|date:"d/m/Y H:i" }}</td>
                         <td>

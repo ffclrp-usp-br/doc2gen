@@ -19,9 +19,25 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
+from django.conf import settings
+from django_oauth_usp.accounts.views import accounts_login, OAuthAuthorize
+
+
+class Doc2GenOAuthAuthorize(OAuthAuthorize):
+    def get_redirect_path(self, request):
+        next_path = request.session.get('next')
+        if next_path:
+            return request.session.pop('next')
+        return settings.LOGIN_REDIRECT_URL
+
+
+doc2gen_authorize = Doc2GenOAuthAuthorize.as_view()
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('compras/', include('compras.urls')),
+    path('auth/', include('django_oauth_usp.urls')),
+    path('login', accounts_login, name='oauth_login'),
+    path('authorize', doc2gen_authorize, name='authorize'),
     path('', RedirectView.as_view(pattern_name='compra_list', permanent=False)),
 ]

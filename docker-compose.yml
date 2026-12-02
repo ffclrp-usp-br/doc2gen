@@ -35,6 +35,10 @@ services:
       - DB_PASSWORD=django
       - DB_HOST=db
       - DB_PORT=3306
+      - SENHAUNICA_KEY=${SENHAUNICA_KEY:-}
+      - SENHAUNICA_SECRET=${SENHAUNICA_SECRET:-}
+      - SENHAUNICA_CALLBACK_ID=${SENHAUNICA_CALLBACK_ID:-}
+      - ALLOWED_UNIDADES=${ALLOWED_UNIDADES:-}
 
 volumes:
   db_data:

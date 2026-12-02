@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.0/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -37,7 +38,17 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django_usp_theme',
+    'django_oauth_usp.accounts',
+    'django_oauth_usp_authz',
     'compras',
+]
+
+AUTH_USER_MODEL = 'accounts.UserModel'
+
+AUTHENTICATION_BACKENDS = [
+    'django_oauth_usp_authz.backends.OAuthUSPAuthzBackend',
+    'django.contrib.auth.backends.ModelBackend',
 ]
 
 MIDDLEWARE = [
@@ -48,6 +59,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django_oauth_usp_authz.middleware.OAuthUSPAuthzMiddleware',
 ]
 
 ROOT_URLCONF = 'myproject.urls'
@@ -74,11 +86,6 @@ WSGI_APPLICATION = 'myproject.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
-
-import os
-from pathlib import Path
-
-BASE_DIR = Path(__file__).resolve().parent.parent
 
 APP_DIR = os.path.join( os.path.expanduser("~"), "doc2gen" )
 
@@ -157,6 +164,25 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-LOGIN_URL = '/compras/login/'
+LOGIN_URL = '/login'
 LOGIN_REDIRECT_URL = '/compras/'
 LOGOUT_REDIRECT_URL = '/compras/login/'
+
+# django-oauth-usp configuration
+SENHAUNICA_KEY = os.environ.get('SENHAUNICA_KEY', '')
+SENHAUNICA_SECRET = os.environ.get('SENHAUNICA_SECRET', '')
+SENHAUNICA_CALLBACK_ID = os.environ.get('SENHAUNICA_CALLBACK_ID', '')
+
+OAUTH_CALLBACK_ID = SENHAUNICA_CALLBACK_ID
+
+AUTHLIB_OAUTH_CLIENTS = {
+    'usp': {
+        'client_id': SENHAUNICA_KEY,
+        'client_secret':SENHAUNICA_SECRET,
+    }
+}
+
+REDIRECT_URI = '/auth/authorize'
+REDIRECT_AFTER_LOGOUT_URL = '/compras/login/'
+
+ALLOWED_UNIDADES = os.environ.get('ALLOWED_UNIDADES', '').split(',') if os.environ.get('ALLOWED_UNIDADES') else []
