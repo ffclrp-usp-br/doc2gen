@@ -6,7 +6,7 @@ authlib
 requests
 mysqlclient
 pdfplumber
-docxtpl
+docform
 openpyxl
 python-docx
 rapidfuzz
