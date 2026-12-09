@@ -1,4 +1,4 @@
-from docxtpl import DocxTemplate
+from docform import DocxTemplate
 
 doc = DocxTemplate("/home/marcelo/SEI/CONFERENCIA_PREGAO_14133-2021.docx")
 
